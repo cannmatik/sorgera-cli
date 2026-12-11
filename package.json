@@ -1,0 +1,46 @@
+{
+  "name": "@sorgera/cli",
+  "version": "1.1.0",
+  "description": "Agent-native CLI (CLI-Anything compatible) for Sorgera Services Cloud APIs, Sorgera Studio Universal XML-to-PDF & .sgtpl templates, Peppol SML/SMP lookup, and Sorgera On-Premise Enterprise Engine.",
+  "author": "Sorgera Yazılım Teknolojileri A.Ş.",
+  "type": "module",
+  "bin": {
+    "sorgera": "bin/sorgera.mjs"
+  },
+  "files": [
+    "bin/",
+    "SKILL.md",
+    "README.md",
+    "package.json"
+  ],
+  "homepage": "https://services.sorgera.com/docs?tab=cli",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "peppol",
+    "pint",
+    "zugferd",
+    "xrechnung",
+    "factur-x",
+    "ksef",
+    "sorgera-studio",
+    "sgtpl",
+    "on-premise",
+    "einvoicing",
+    "pdf-a3b",
+    "cli-anything",
+    "ai-agent"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cannmatik/sorgera-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cannmatik/sorgera-cli/issues"
+  }
+}
