@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const CLI_VERSION = '1.1.0';
+const CLI_VERSION = '1.1.1';
 const DEFAULT_BASE_URL = process.env.SORGERA_API_URL || 'https://services.sorgera.com';
 const DEFAULT_ONPREM_URL = process.env.SORGERA_ONPREM_URL || 'http://127.0.0.1:8080';
 

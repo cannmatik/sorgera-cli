@@ -1,6 +1,6 @@
 {
   "name": "@sorgera/cli",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Agent-native CLI (CLI-Anything compatible) for Sorgera Services Cloud APIs, Sorgera Studio Universal XML-to-PDF & .sgtpl templates, Peppol SML/SMP lookup, and Sorgera On-Premise Enterprise Engine.",
   "author": "Sorgera Yazılım Teknolojileri A.Ş.",
   "type": "module",

@@ -1,9 +1,9 @@
 ---
 name: sorgera-cli
-description: Agent-native CLI (@sorgera/cli v1.1.0) for Peppol BIS 3.0/3.1, 7 PINT rule-packs, ZUGFeRD 2.5, Factur-X 1.09.2, KSeF FA(3) validation, Sorgera Studio Universal XML-to-PDF & .sgtpl template portability, real-time Peppol SML/SMP lookup, Unified Credit checks, and Sorgera On-Premise Enterprise Engine automation.
+description: Agent-native CLI (@sorgera/cli v1.1.1) for Peppol BIS 3.0/3.1, 7 PINT rule-packs, ZUGFeRD 2.5, Factur-X 1.09.2, KSeF FA(3) validation, Sorgera Studio Universal XML-to-PDF & .sgtpl template portability, real-time Peppol SML/SMP lookup, Unified Credit checks, and Sorgera On-Premise Enterprise Engine automation.
 ---
 
-# Sorgera Agent-Native CLI (`@sorgera/cli` v1.1.0)
+# Sorgera Agent-Native CLI (`@sorgera/cli` v1.1.1)
 
 Following `HKUDS/CLI-Anything` standards, `@sorgera/cli` exposes every Sorgera Cloud, Sorgera Studio, and On-Premise Enterprise e-invoicing workflow over deterministic `--json` output and predictable exit codes so coding agents (Claude Code, Codex, Antigravity, OpenCode) never need browser automation.
 
