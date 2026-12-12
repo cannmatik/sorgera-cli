@@ -3,11 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const CLI_VERSION = '1.1.1';
+const CLI_VERSION = '1.1.2';
 const DEFAULT_BASE_URL = process.env.SORGERA_API_URL || 'https://services.sorgera.com';
 const DEFAULT_ONPREM_URL = process.env.SORGERA_ONPREM_URL || 'http://127.0.0.1:8080';
 
 const BOOLEAN_FLAGS = new Set([
+  'include-base64',
   'json',
   'help',
   'preview',
@@ -77,11 +78,11 @@ function printOut(payload, asJson = false) {
   }
 }
 
-function stripWrittenPayload(data) {
+function stripWrittenPayload(data, includeBase64 = false) {
   for (const key of ['pdf', 'pdfBase64', 'xmlBase64']) {
     if (typeof data[key] === 'string') {
-      data[`Bytes`] = Buffer.byteLength(data[key], 'base64');
-      delete data[key];
+      data[key === 'xmlBase64' ? 'xmlBytes' : 'pdfBytes'] = Buffer.byteLength(data[key], 'base64');
+      if (!includeBase64) delete data[key];
     }
   }
 }
@@ -142,6 +143,7 @@ function getHelpPayload() {
     options: [
       '--json                       Machine-readable JSON output on stdout',
       '--file <path>                Input XML, Hybrid PDF, or .sgtpl file path',
+      '--include-base64             Preserve base64 fields when writing to disk',
       '--out <path>                 Output file path for converter, export, or extract commands',
       '--api-key <key>              Bearer/API token (or set SORGERA_API_KEY)',
       '--base-url <url>             Cloud API base URL (default: https://services.sorgera.com)',
@@ -320,7 +322,7 @@ async function runConvertUniversal(flags, baseUrl) {
       const outPath = path.resolve(process.cwd(), String(flags.out));
       fs.writeFileSync(outPath, Buffer.from(base64Doc, 'base64'));
       data.writtenTo = outPath;
-      stripWrittenPayload(data);
+      stripWrittenPayload(data, parseOptionalBool(flags['include-base64']) === true);
     }
     printOut({
       ok: res.ok,
@@ -345,6 +347,10 @@ async function runConvertUniversal(flags, baseUrl) {
     endpoint,
     preview: isPreview,
     bytes: rawBuf.length,
+    ...(res.ok && rawBuf.subarray(0, 5).toString() === '%PDF-' ? {
+      pdfBytes: rawBuf.length,
+      ...(!flags.out || parseOptionalBool(flags['include-base64']) ? { pdf: rawBuf.toString('base64') } : {}),
+    } : {}),
     standard: res.headers.get('x-variant-standard') || null,
     templateId: res.headers.get('x-template-id') || null,
     embeddedXml: res.headers.get('x-embedded-xml') || null,
@@ -438,7 +444,7 @@ async function runConvert(subcmd, flags, baseUrl) {
         fs.writeFileSync(outPath, String(textXml), 'utf8');
       }
       data.writtenTo = outPath;
-      stripWrittenPayload(data);
+      stripWrittenPayload(data, parseOptionalBool(flags['include-base64']) === true);
     }
     printOut({
       ok: res.ok,
@@ -462,6 +468,10 @@ async function runConvert(subcmd, flags, baseUrl) {
     status: res.status,
     endpoint,
     bytes: rawBuf.length,
+    ...(res.ok && rawBuf.subarray(0, 5).toString() === '%PDF-' ? {
+      pdfBytes: rawBuf.length,
+      ...(!flags.out || parseOptionalBool(flags['include-base64']) ? { pdf: rawBuf.toString('base64') } : {}),
+    } : {}),
     ...readCreditHeaders(res),
     writtenTo: res.ok ? outPath : null,
   }, true);
@@ -795,7 +805,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
       const outPath = path.resolve(process.cwd(), String(flags.out));
       fs.writeFileSync(outPath, String(data.xml || data.content), 'utf8');
       data.writtenTo = outPath;
-      stripWrittenPayload(data);
+      stripWrittenPayload(data, parseOptionalBool(flags['include-base64']) === true);
     }
     printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
@@ -864,6 +874,10 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
       embeddedXml: res.headers.get('x-sorgera-embedded-xml') || null,
       renderMs: res.headers.get('x-sorgera-render-ms') ? Number(res.headers.get('x-sorgera-render-ms')) : null,
       bytes: rawBuf.length,
+    ...(res.ok && rawBuf.subarray(0, 5).toString() === '%PDF-' ? {
+      pdfBytes: rawBuf.length,
+      ...(!flags.out || parseOptionalBool(flags['include-base64']) ? { pdf: rawBuf.toString('base64') } : {}),
+    } : {}),
       writtenTo: outPath,
     }, true);
     return 0;
@@ -937,12 +951,12 @@ async function main() {
 
   if (flags.cliVersion || (!cmd && flags.version === true)) {
     printOut({ name: '@sorgera/cli', version: CLI_VERSION }, true);
-    process.exit(0);
+    return;
   }
 
   if (flags.help || !cmd || cmd === 'help') {
     printOut(getHelpPayload(), true);
-    process.exit(0);
+    return;
   }
 
   try {

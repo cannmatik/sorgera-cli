@@ -1,11 +1,14 @@
 {
   "name": "@sorgera/cli",
-  "version": "1.1.1",
-  "description": "Agent-native CLI (CLI-Anything compatible) for Sorgera Services Cloud APIs, Sorgera Studio Universal XML-to-PDF & .sgtpl templates, Peppol SML/SMP lookup, and Sorgera On-Premise Enterprise Engine.",
+  "version": "1.1.2",
+  "description": "Agent-native CLI (CLI-Anything compatible) for Sorgera Services REST API v3.1.2, Sorgera Studio Universal XML-to-PDF/A-3B & .sgtpl templates, Peppol SML/SMP lookup, and On-Premise Engine v1.1.2.",
   "author": "Sorgera Yazılım Teknolojileri A.Ş.",
   "type": "module",
   "bin": {
     "sorgera": "bin/sorgera.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
   },
   "files": [
     "bin/",
