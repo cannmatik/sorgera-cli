@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const CLI_VERSION = '1.1.2';
+const CLI_VERSION = '1.1.3';
 const DEFAULT_BASE_URL = process.env.SORGERA_API_URL || 'https://services.sorgera.com';
 const DEFAULT_ONPREM_URL = process.env.SORGERA_ONPREM_URL || 'http://127.0.0.1:8080';
 
@@ -108,12 +108,16 @@ function getHelpPayload() {
       'validate germany': 'Validate ZUGFeRD 2.5 / XRechnung 3.0 CII, UBL or Hybrid PDF (--file)',
       'validate france': 'Validate France Factur-X 1.09.2 / FNFE CTC V1.4.0.04 (--file)',
       'validate e-reporting': 'Validate France DGFiP Flux 10 E-Reporting & CDAR XML (--file)',
+      'billing balance': 'Read credit balance',
+      'billing packages': 'List one-time credit packs [--json]',
+      'billing topup': 'Create checkout --sku <skuKey> [--json]',
+      'billing claim': 'Reveal a paid guest key once <claimToken>',
       'validate ksef': 'Validate Poland KSeF FA(3) XML (--file)',
       'convert universal': 'Render Universal XML-to-PDF / Sorgera Studio PDF/A-3B across Peppol, 7 PINT, Factur-X & ZUGFeRD (--file, --template-id|--template-slug|--use-default-template, --standard, --lang, --no-embed-xml, --preview, --out)',
       'convert peppol': 'Convert Peppol BIS / PINT UBL XML to 13-lang vector PDF (--file, --lang, --layout, --no-qr, --accent-color, --out)',
       'convert zugferd': 'Convert UBL XML to ZUGFeRD 2.5 Hybrid PDF/A-3B, PDF or CII XML (--file, --lang, --profile, --output-mode hybrid_pdf|pdf|xml, --layout, --no-qr, --out)',
       'convert france': 'Convert UBL/CII XML to France Factur-X 1.09 PDF/A-3B, PDF or XML (--file, --lang, --profile, --output-mode facturx_pdf|pdf|xml, --no-qr, --out)',
-      'convert ksef': 'Convert KSeF FA(3) XML to PDF v2 with QR (--file, --lang pl|en, --qr-url, --offline-qr-url, --ksef-uuid, --out)',
+      'convert ksef': 'Render KSeF FA(3) via Studio with --template-id, --qr-code-url or --ksef-number. With no Studio options use PDF v2 (--file, --lang pl|en, --out)',
       'convert cii-to-ubl': 'Convert UN/CEFACT CII XML or Hybrid PDF to Peppol/XRechnung UBL 2.1 (--file, --profile peppol|xrechnung, --out)',
       'studio render': 'Alias for convert universal using Sorgera Studio templates',
       'studio parse': 'Parse UBL 2.1 or CII D22B XML into normalized Studio JSON view (--file, --lang)',
@@ -138,7 +142,7 @@ function getHelpPayload() {
       'onprem extract': 'Extract embedded XML from Hybrid ZUGFeRD / Factur-X PDF/A-3B via Rust native core (--file, --out)',
       'onprem templates [list|import|default|delete]': 'Manage local signed .sgtpl templates on the On-Premise engine',
       'onprem samples': 'List built-in offline invoice fixtures on the On-Premise engine',
-      'onprem release': 'Fetch latest Sorgera On-Premise Desktop/Server release metadata',
+      'onprem release': 'Online via --base-url (ignores --onprem-url): Windows latestVersion, checksums and docker.image. Downloads require a paid Enterprise key.',
     },
     options: [
       '--json                       Machine-readable JSON output on stdout',
@@ -149,7 +153,7 @@ function getHelpPayload() {
       '--base-url <url>             Cloud API base URL (default: https://services.sorgera.com)',
       '--onprem-url <url>           On-Premise engine URL (default: http://127.0.0.1:8080 or SORGERA_ONPREM_URL)',
       '--profile <name>             Jurisdiction/profile (ae, aunz, sg, jp, my, om, eu, EN16931, peppol, xrechnung)',
-      '--standard <name>            Studio template standard variant (PEPPOL, PINT, FRANCE, GERMANY)',
+      '--standard <name>            Studio template standard variant (PEPPOL, PINT, FRANCE, GERMANY, KSEF)',
       '--version <ver>              Standard ruleset version (e.g. 2026-05, 2026-11)',
       '--lang <code>                PDF language (en, de, fr, ar, ar-en, no, it, pl, nl, es, sv, da, tr)',
       '--template-id <id>           Sorgera Studio saved or On-Premise template ID',
@@ -163,7 +167,9 @@ function getHelpPayload() {
       '--no-qr                      Disable payment/verification QR code where supported',
       '--accent-color <hex>         Custom hex accent color (e.g. #1e3a8a)',
       '--qr-url <url>               KSeF online verification QR URL',
-      '--offline-qr-url <url>       KSeF offline certificate QR URL',
+      '--offline-qr-url <url>       Legacy cloud PDF v2 only, offline certificate QR URL',
+      '--qr-code-url <url>          ERP KSeF verification URL (no automatic lookup)',
+      '--ksef-number <id>           KSeF reference printed below the code',
       '--ksef-uuid <id>             KSeF number / UUID (also --nr-ksef for On-Premise)',
       '--env <prod|test>            Peppol SML/SMP environment for check-participant',
       '--document-type <name>       Check specific Peppol document type support (e.g. Invoice)',
@@ -264,6 +270,7 @@ async function runValidate(subcmd, flags, baseUrl) {
     body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
 
   const enriched = {
     ok: res.ok,
@@ -293,6 +300,8 @@ async function runConvertUniversal(flags, baseUrl) {
     lang: flags.lang && flags.lang !== true ? String(flags.lang) : 'en',
   };
   if (flags.standard && flags.standard !== true) body.standard = String(flags.standard);
+  body.qrCodeUrl = flags['qr-code-url'] || flags['qr-url'];
+  body.ksefNumber = flags['ksef-number'] || flags['ksef-uuid'];
   if (flags['template-id'] && flags['template-id'] !== true) body.templateId = String(flags['template-id']);
   if (flags['template-slug'] && flags['template-slug'] !== true) body.templateSlug = String(flags['template-slug']);
   if (flags['use-default-template']) body.useDefaultTemplate = true;
@@ -317,6 +326,7 @@ async function runConvertUniversal(flags, baseUrl) {
   const contentType = res.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     const base64Doc = data.pdf || data.pdfBase64;
     if (res.ok && flags.out && base64Doc) {
       const outPath = path.resolve(process.cwd(), String(flags.out));
@@ -384,6 +394,9 @@ async function runConvert(subcmd, flags, baseUrl) {
     endpoint = '/api/france/xml-to-pdf-base64';
     defaultLang = 'fr';
   } else if (target === 'ksef') {
+    if (flags['template-id'] || flags['template-slug'] || flags['use-default-template'] || flags['qr-code-url'] || flags['ksef-number']) {
+      return runConvertUniversal({ ...flags, standard: 'KSEF', lang: flags.lang || 'pl' }, baseUrl);
+    }
     endpoint = '/api/ksef/xml-to-pdf-v2-base64';
     defaultLang = 'pl';
   } else if (target === 'cii-to-ubl') {
@@ -430,6 +443,7 @@ async function runConvert(subcmd, flags, baseUrl) {
   const contentType = res.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     const base64Doc = data.pdf || data.pdfBase64;
     const base64Xml = data.xmlBase64;
     const textXml = data.xml || data.ublXml;
@@ -502,6 +516,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
       }),
     });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -510,6 +525,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
     const endpoint = '/api/peppol/v3/templates';
     const res = await fetch(`${baseUrl}${endpoint}`, { headers: authHeaders });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -522,6 +538,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
     const endpoint = `/api/peppol/v3/templates/${encodeURIComponent(id)}`;
     const res = await fetch(`${baseUrl}${endpoint}`, { headers: authHeaders });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -537,6 +554,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
       headers: authHeaders,
     });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -545,6 +563,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
     const endpoint = '/api/peppol/v3/templates/discover';
     const res = await fetch(`${baseUrl}${endpoint}`, { headers: authHeaders });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -561,6 +580,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
       body: JSON.stringify({ templateId, action }),
     });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -584,6 +604,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
     const contentType = res.headers.get('content-type') || '';
     if (!res.ok || contentType.includes('application/json')) {
       const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
       printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
       return res.ok ? 0 : 1;
     }
@@ -617,6 +638,7 @@ async function runStudio(subcmd, arg, flags, baseUrl) {
       body: file.text,
     });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -649,6 +671,7 @@ async function runCheckParticipant(participantArg, flags, baseUrl) {
   const endpoint = `/api/peppol/check-participant?${params.toString()}`;
   const res = await fetch(`${baseUrl}${endpoint}`);
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
   printOut({ ok: res.ok, status: res.status, endpoint: '/api/peppol/check-participant', ...data }, true);
   return res.ok ? 0 : 1;
 }
@@ -667,6 +690,7 @@ async function runExplorer(query, secondArg, flags, baseUrl) {
   }
   const res = await fetch(`${baseUrl}/api/peppol/search?${params.toString()}`);
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
   printOut({ ok: res.ok, status: res.status, ...data }, true);
   return res.ok ? 0 : 1;
 }
@@ -675,6 +699,7 @@ async function runRates(baseUrl) {
   const endpoint = '/api/credit-rates';
   const res = await fetch(`${baseUrl}${endpoint}`);
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
   printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
   return res.ok ? 0 : 1;
 }
@@ -683,6 +708,7 @@ async function runCredits(flags, baseUrl) {
   const headers = getAuthHeaders(flags['api-key']);
   const res = await fetch(`${baseUrl}/api/user/quotas`, { headers });
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
   printOut({
     ok: res.ok,
     status: res.status,
@@ -695,6 +721,7 @@ async function runCredits(flags, baseUrl) {
 async function runChangelog(baseUrl) {
   const res = await fetch(`${baseUrl}/api/changelog`);
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
   printOut({ ok: res.ok, status: res.status, ...data }, true);
   return res.ok ? 0 : 1;
 }
@@ -722,6 +749,7 @@ async function runAuth(subcmd, flags, baseUrl) {
     body: JSON.stringify({ clientId, clientSecret }),
   });
   const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
   printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
   return res.ok ? 0 : 1;
 }
@@ -741,6 +769,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
     const endpoint = '/api/v1/on-premise/release';
     const res = await fetch(`${cloudBaseUrl}${endpoint}`);
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -751,6 +780,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
     const endpoint = '/health';
     const res = await fetch(`${onpremUrl}${endpoint}`);
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -759,6 +789,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
     const endpoint = '/v1/samples';
     const res = await fetch(`${onpremUrl}${endpoint}`);
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
     return res.ok ? 0 : 1;
   }
@@ -784,6 +815,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint: basePath, ...data }, true);
     if (!res.ok) return 1;
     return data.isValid === false ? 2 : 0;
@@ -801,6 +833,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
       body: JSON.stringify({ pdfBase64: file.base64 }),
     });
     const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
     if (res.ok && flags.out && (data.xml || data.content)) {
       const outPath = path.resolve(process.cwd(), String(flags.out));
       fs.writeFileSync(outPath, String(data.xml || data.content), 'utf8');
@@ -846,8 +879,9 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
     if (flags['accent-color'] && flags['accent-color'] !== true) body.accentColor = String(flags['accent-color']);
     const embedXml = resolveEmbedXmlOption(flags);
     if (embedXml !== undefined) body.embedXml = embedXml;
-    const nrKsef = flags['nr-ksef'] || flags['ksef-uuid'];
-    if (nrKsef && nrKsef !== true) body.nrKSeF = String(nrKsef);
+    body.qrCodeUrl = flags['qr-code-url'] || flags['qr-url'];
+    const nrKsef = flags['ksef-number'] || flags['nr-ksef'] || flags['ksef-uuid'];
+    if (nrKsef && nrKsef !== true) body.ksefNumber = String(nrKsef);
 
     const res = await fetch(`${onpremUrl}${endpoint}`, {
       method: 'POST',
@@ -857,6 +891,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
     const contentType = res.headers.get('content-type') || '';
     if (!res.ok || contentType.includes('application/json')) {
       const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
       printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
       return res.ok ? 0 : 1;
     }
@@ -889,6 +924,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
       const endpoint = '/v1/templates';
       const res = await fetch(`${onpremUrl}${endpoint}`);
       const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
       printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
       return res.ok ? 0 : 1;
     }
@@ -907,6 +943,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
         }),
       });
       const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
       printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
       return res.ok ? 0 : 1;
     }
@@ -922,6 +959,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
         body: JSON.stringify({ isDefault: true }),
       });
       const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
       printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
       return res.ok ? 0 : 1;
     }
@@ -933,6 +971,7 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
       const endpoint = `/v1/templates/${encodeURIComponent(id)}`;
       const res = await fetch(`${onpremUrl}${endpoint}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+  if (res.status === 402) console.error(data.cliTopupCommand || 'npx @sorgera/cli billing topup --sku <skuKey>');
       printOut({ ok: res.ok, status: res.status, onpremUrl, endpoint, ...data }, true);
       return res.ok ? 0 : 1;
     }
@@ -942,6 +981,21 @@ async function runOnPrem(positionals, flags, cloudBaseUrl) {
   throw new Error(
     `Unknown onprem subcommand '${action}'. Expected: health, validate, convert, extract, templates, samples, release`
   );
+}
+
+async function runBilling(action, arg, flags, baseUrl) {
+  const routes = { balance: 'balance', packages: 'packages', topup: 'agent-checkout', claim: 'agent-claim' };
+  if (!Object.hasOwn(routes, action)) throw new Error('Expected billing balance, packages, topup or claim');
+  if (action === 'topup' && typeof flags.sku !== 'string') throw new Error('--sku required');
+  if (action === 'claim' && !arg) throw new Error('claimToken required');
+  const auth = action === 'balance' || (action === 'topup' && (flags['api-key'] || process.env.SORGERA_API_KEY));
+  const body = action === 'topup' ? { skuKey: flags.sku } : action === 'claim' ? { claimToken: arg } : undefined;
+  const res = await fetch(baseUrl + '/api/v1/billing/' + routes[action], {
+    method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(auth ? getAuthHeaders(flags['api-key']) : {}) },
+    body: JSON.stringify(body),
+  });
+  printOut(await res.json(), true);
+  return res.ok ? 0 : 1;
 }
 
 async function main() {
@@ -961,7 +1015,9 @@ async function main() {
 
   try {
     let code = 0;
-    if (cmd === 'validate') {
+    if (cmd === 'billing') {
+      code = await runBilling(positionals[1], positionals[2], flags, baseUrl);
+    } else if (cmd === 'validate') {
       code = await runValidate(positionals[1], flags, baseUrl);
     } else if (cmd === 'convert') {
       code = await runConvert(positionals[1], flags, baseUrl);

@@ -1,15 +1,19 @@
-# @sorgera/cli (`v1.1.2`)
+# @sorgera/cli (`v1.1.3`)
 
-Agent-native CLI (`CLI-Anything` compatible) for [Sorgera Services](https://services.sorgera.com) **REST API `v3.1.2`**, **Sorgera Studio** (100%-field-complete Universal XML-to-PDF/A-3B & Ed25519-signed `.sgtpl` templates), **Peppol SML/SMP participant verification**, and **Sorgera On-Premise Enterprise Engine `v1.1.2`**.
+Agent-native CLI (`CLI-Anything` compatible) for [Sorgera Services](https://services.sorgera.com) **REST API `v3.1.2`**, **Sorgera Studio** (100%-field-complete Universal XML-to-PDF/A-3B & Ed25519-signed `.sgtpl` templates), **Peppol SML/SMP participant verification**, and **Sorgera On-Premise Enterprise Engine (Windows `v1.1.6`, Docker `v1.1.6`)**.
 
 Validate and convert **Peppol BIS 3.0/3.1**, **7 global PINT rule-packs** (`ae`, `aunz`, `sg`, `jp`, `my`, `om`, `eu`), **Germany ZUGFeRD 2.5 / XRechnung 3.0**, **France Factur-X 1.09.2 / FNFE CTC V1.4.0.04 / Flux 10 / CDAR**, and **Poland KSeF FA(3)** across **13 languages** (including Arabic RTL `ar` and bilingual Arabic-English RTL `ar-en`) directly from your terminal, CI/CD pipeline, or AI coding agent.
 
-## Unified Release Alignment
+## Release information
+
+The [GitHub source](https://github.com/cannmatik/sorgera-cli) is v1.1.3. Check `npm view @sorgera/cli version` before using npm and compare with `sorgera --version`.
+
+The four self-service plans on [Pricing](https://services.sorgera.com/pricing) and [Billing](https://services.sorgera.com/dashboard/payments) are Office (€19/month), Office Pack (€29 once, valid 365 days), Developer API (€99/month) and ERP API (€249/month). Office plans are web-only. Enterprise & OEM is quoted separately. Credit top-ups are a separate workflow. Do not present legacy SKUs as current plans.
 
 - **REST API:** `v3.1.2` (`https://services.sorgera.com/docs`)
-- **Agent-Native CLI (`@sorgera/cli`):** `v1.1.2`
-- **On-Premise Enterprise Engine:** `v1.1.2` (100% air-gapped Windows & Distroless Docker, zero cloud invoice calls)
-- **Remote Streamable HTTP MCP:** `v1.2.0` (`https://services.sorgera.com/api/mcp`) with **12 annotated tools** (including `render_invoice_pdf`: 3 Unified Credits, 13 languages including `ar-en`, and `templateId` support)
+- **Agent-Native CLI (`@sorgera/cli`):** `v1.1.3`
+- **On-Premise Enterprise Engine:** Windows `v1.1.6`, Docker `v1.1.6` (100% air-gapped Windows & Distroless Docker, zero cloud invoice calls)
+- **Remote Streamable HTTP MCP:** `v1.3.0` (`https://services.sorgera.com/api/mcp`) with **15 annotated tools** (including `render_invoice_pdf`: 3 Unified Credits, 13 languages including `ar-en`, and `templateId` support)
 
 ## Installation
 
@@ -69,7 +73,7 @@ sorgera validate ksef --file ./fa3.xml --json
 
 ### Sorgera Studio & Universal XML-to-PDF/A-3B
 
-Design templates visually in [Sorgera Studio](https://services.sorgera.com/studio) (interactive Guest Canvas preview without signup) across 4 regional variants (`PEPPOL`, `PINT`, `FRANCE`, `GERMANY`) with dynamic 7-PINT detection and 13 languages (including Arabic RTL `ar` and bilingual `ar-en`), then automate rendering and `.sgtpl` portability from the CLI:
+Design templates visually in [Sorgera Studio](https://services.sorgera.com/studio) (interactive Guest Canvas preview without signup) across 4 regional variants (`PEPPOL`, `PINT`, `FRANCE`, `GERMANY`, `KSEF`) with dynamic 7-PINT detection and 13 languages (including Arabic RTL `ar` and bilingual `ar-en`), then automate rendering and `.sgtpl` portability from the CLI:
 
 ```bash
 # Render with a saved or built-in Studio template (auto-detects Peppol, 7 PINT, Factur-X, ZUGFeRD)
@@ -91,6 +95,7 @@ sorgera studio discover --json
 sorgera studio copy tpl_public_123 --json
 
 # Export signed .sgtpl bundle for On-Premise Desktop / Docker, or import one back
+# Signed .sgtpl export requires Enterprise, On-Premise, a 30-day Production Pilot or platform super admin access. Saved template limits are 1 for Free, 2 for Office and 10 for Developer API or ERP API.
 sorgera studio export tpl_abc123 --out ./corporate-brand.sgtpl --json
 sorgera studio import --file ./corporate-brand.sgtpl --json
 ```
@@ -107,8 +112,8 @@ sorgera convert zugferd --file ./ubl.xml --lang de --output-mode hybrid_pdf --la
 # UBL / CII XML -> France Factur-X 1.09 PDF/A-3B, standalone PDF, or CII XML
 sorgera convert france --file ./facturx.xml --lang fr --output-mode facturx_pdf --out ./facturx.pdf --json
 
-# Poland KSeF FA(3) XML -> PDF v2 with online/offline verification QR
-sorgera convert ksef --file ./fa3.xml --lang pl --ksef-uuid "1234567890-20261211-ABC123-01" --out ./ksef.pdf --json
+# Poland KSeF FA(3) XML to Studio PDF with an optional online ERP verification URL
+sorgera convert ksef --file ./fa3.xml --lang pl --template-id "$TEMPLATE_ID" --qr-code-url "$ERP_QR_URL" --ksef-number "$KSEF_NUMBER" --out ./ksef.pdf --json
 
 # CII XML or Hybrid PDF -> Peppol or XRechnung UBL 2.1 XML
 sorgera convert cii-to-ubl --file ./facturx.pdf --profile peppol --out ./ubl.xml --json
@@ -134,7 +139,7 @@ sorgera credits --json
 sorgera changelog --json
 ```
 
-### Sorgera On-Premise Enterprise Engine `v1.1.2` (100% Offline Local Automation)
+### Sorgera On-Premise Enterprise Engine (Windows `v1.1.6`, Docker `v1.1.6`) (100% Offline Local Automation)
 
 Automate your local **Sorgera E-Invoice Studio Desktop** or **Docker/Kubernetes** engine (`http://127.0.0.1:8080` by default, override with `--onprem-url` or `SORGERA_ONPREM_URL`) with zero outbound invoice traffic:
 
@@ -156,12 +161,11 @@ sorgera onprem convert zugferd --file ./ubl.xml --lang de --out ./zugferd.pdf --
 
 # Extract embedded XML from Hybrid ZUGFeRD / Factur-X PDF/A-3B via Rust native core
 sorgera onprem extract --file ./zugferd.pdf --out ./factur-x.xml --json
-
-# Check latest published On-Premise Desktop/Server release metadata
-sorgera onprem release --json
 ```
 
-## Remote MCP Server (`v1.2.0` - 12 Annotated Tools)
+Run `sorgera onprem release --json` online with the cloud `--base-url`. The public manifest reports Windows `latestVersion` (1.1.6) and `docker.image` (Linux AMD64, 1.1.6). Direct download URLs are empty. Use [Enterprise downloads](https://services.sorgera.com/on-premise#download) with an active paid Enterprise key. For Windows 1.1.3 or earlier, run Setup once. Verify unsigned packages against `windows.sha256` or `windows.portableSha256` before installation.
+
+## Remote MCP Server (`v1.3.0` - 15 Annotated Tools)
 
 Connect Claude Code, Gemini CLI, Cursor, Windsurf, or any MCP client directly to `https://services.sorgera.com/api/mcp` over Streamable HTTP JSON-RPC 2.0 (`Authorization: Bearer <token>`):
 
@@ -173,9 +177,9 @@ Connect Claude Code, Gemini CLI, Cursor, Windsurf, or any MCP client directly to
 
 - **Free (`€0`):** Browser XML validation (up to 10 files at once), live Peppol SML/SMP lookup, interactive Sorgera Studio canvas preview, and 25 welcome starter credits.
 - **Office (`€19/mo` for 100 PDFs, or `€29` 365-day pack for 150 PDFs):** Watermark-free PDF/A-3B downloads via Web and bulk ZIP uploads plus 2 saved Studio templates. REST API, CLI, OAuth2, MCP, and `.sgtpl` export remain locked.
-- **Developer API (`€99/mo`, 1,200 Unified Credits):** Full REST API `v3.1.2`, OAuth2, `@sorgera/cli` `v1.1.2`, Remote MCP `v1.2.0` (12 tools), and 10 saved Studio templates (`1 credit` validation, `3 credits` PDF/A-3B conversion, `0 credits` charged on invalid/malformed XML rejections).
-- **ERP API (`€249/mo`, 6,000 Unified Credits):** High-volume production REST API `v3.1.2`, OAuth2, `@sorgera/cli` `v1.1.2`, Remote MCP `v1.2.0` (12 tools), and 10 saved Studio templates for ERP teams.
-- **Enterprise & White-Label OEM:** Air-gapped On-Premise Windows/Distroless Docker engine (`v1.1.2`), Ed25519-signed `.sgtpl` template portability, embedded White-Label Studio sessions, and multi-tenant Integrator/ASP sub-accounts. Includes a 24-hour complimentary branded PDF/A-3B and validation proof from 1 anonymized XML, followed by a 30-day Production Pilot (100% credited toward annual license).
+- **Developer API (`€99/mo`, 1,200 Unified Credits):** Full REST API `v3.1.2`, OAuth2, `@sorgera/cli` `v1.1.3`, Remote MCP `v1.3.0` (15 tools), and 10 saved Studio templates (`1 credit` validation, `3 credits` PDF/A-3B conversion, `0 credits` charged on invalid/malformed XML rejections).
+- **ERP API (`€249/mo`, 6,000 Unified Credits):** High-volume production REST API `v3.1.2`, OAuth2, `@sorgera/cli` `v1.1.3`, Remote MCP `v1.3.0` (15 tools), and 10 saved Studio templates for ERP teams.
+- **Enterprise & White-Label OEM:** Air-gapped On-Premise Windows/Distroless Docker engine (Windows `v1.1.6`, Docker `v1.1.6`), Ed25519-signed `.sgtpl` template portability, embedded White-Label Studio sessions, and multi-tenant Integrator/ASP sub-accounts. Includes a 24-hour complimentary branded PDF/A-3B and validation proof from 1 anonymized XML, followed by a 30-day Production Pilot (100% credited toward annual license).
 
 ## Exit Codes
 
@@ -188,9 +192,22 @@ Connect Claude Code, Gemini CLI, Cursor, Windsurf, or any MCP client directly to
 - **Sorgera Studio (Interactive Guest Canvas):** https://services.sorgera.com/studio
 - **CLI & Agent Documentation:** https://services.sorgera.com/docs/agents
 - **CLI Reference:** https://services.sorgera.com/docs?tab=cli
-- **Remote MCP Server (`v1.2.0`):** https://services.sorgera.com/api/mcp
+- **Remote MCP Server (`v1.3.0`):** https://services.sorgera.com/api/mcp
 - **Pricing & Unified Credits:** https://services.sorgera.com/pricing
-- **On-Premise Enterprise (`v1.1.2`):** https://services.sorgera.com/on-premise
+- **On-Premise Enterprise (`v1.1.6`):** https://services.sorgera.com/on-premise
 - **White-Label OEM:** https://services.sorgera.com/white-label
 - **Integrator & SAP Ecosystem Partners:** https://services.sorgera.com/partners
 - **Live Demos:** https://services.sorgera.com/demos
+
+## Agent billing and Poland KSeF FA(3)
+
+Use `sorgera billing balance`, `sorgera billing packages --json`, `sorgera billing topup --sku <skuKey>` and `sorgera billing claim <claimToken>`. HTTP 402 returns top-up instructions. MCP tools are `get_credit_balance`, `list_credit_packages`, `create_credit_topup` and `claim_agent_credits`. Treat both the claim and returned key as secrets. Only one-time packs are eligible.
+Use `convert universal --template-id <id> --lang pl --qr-code-url <https-url> --ksef-number <number>` with an FA(3) file. Omit the ERP URL for no QR. No network lookup is performed.
+
+## Moving to Universal XML to PDF
+
+The legacy Peppol, PINT, German, French and Polish PDF pages and their trial links are deprecated. They redirect to [Universal XML to PDF](https://services.sorgera.com/universal/xml-to-pdf). Upload the invoice there, choose a language and select a template. Use [Studio](https://services.sorgera.com/studio) to edit the template with fixed samples. Legal tags appear only in the design preview.
+
+Existing REST endpoints remain available. For new integrations use `POST /api/universal/xml-to-pdf`, `sorgera convert universal` or the MCP tool `render_invoice_pdf`. For UBL output keep using [CII to UBL](https://services.sorgera.com/peppol/cii-to-ubl).
+
+In KSeF FA(3), each `DodatkowyOpis` without `NrWiersza` goes in the invoice table (key, value). Entries with a number go in the line table (line number, key, value). For example, `000015` stays intact, even for repeated keys. Only supply an online verification URL from the ERP. Omitting it produces a PDF without a KSeF QR code.

@@ -95,17 +95,17 @@ function startMockServer() {
   });
 }
 
-test('CLI binary and package.json report version 1.1.2 and clean help schema', async () => {
+test('CLI binary and package.json report version 1.1.3 and clean help schema', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(PKG_DIR, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.1.2');
+  assert.equal(pkg.version, '1.1.3');
 
   const ver = await runCli(['-v']);
   assert.equal(ver.code, 0);
-  assert.equal(ver.json?.version, '1.1.2');
+  assert.equal(ver.json?.version, '1.1.3');
 
   const help = await runCli(['--help', '--json']);
   assert.equal(help.code, 0);
-  assert.equal(help.json?.version, '1.1.2');
+  assert.equal(help.json?.version, '1.1.3');
   assert.ok(help.json?.commands['convert universal']);
   assert.ok(help.json?.commands['onprem convert <target>']);
   assert.ok(help.json?.options.some((opt) => opt.includes('ar-en')));
@@ -166,7 +166,7 @@ test('CLI validate, convert universal (--include-base64), and onprem exit codes 
   assert.equal(onpremHealth.json?.version, '1.1.2');
 });
 
-test('README.md and SKILL.md align with v3.1.2, CLI v1.1.2, On-Premise v1.1.2, MCP v1.2.0 (12 tools), 4-tier pricing, and zero em-dashes', () => {
+test('README.md and SKILL.md align with v3.1.2, CLI v1.1.3, Windows v1.1.6, Docker v1.1.6, MCP v1.3.0 (15 tools), 4-tier pricing, and zero em-dashes', () => {
   for (const fileName of ['README.md', 'SKILL.md', 'package.json']) {
     const text = fs.readFileSync(path.join(PKG_DIR, fileName), 'utf8');
     assert.equal(text.includes('\u2014'), false, `${fileName} must contain zero em-dashes (U+2014)`);
@@ -176,9 +176,10 @@ test('README.md and SKILL.md align with v3.1.2, CLI v1.1.2, On-Premise v1.1.2, M
   for (const docName of ['README.md', 'SKILL.md']) {
     const doc = fs.readFileSync(path.join(PKG_DIR, docName), 'utf8');
     assert.match(doc, /3\.1\.2/, `${docName} must reference REST API v3.1.2`);
-    assert.match(doc, /1\.1\.2/, `${docName} must reference CLI / On-Premise v1.1.2`);
-    assert.match(doc, /1\.2\.0/, `${docName} must reference Remote MCP v1.2.0`);
-    assert.match(doc, /12 annotated tools|12 tools/i, `${docName} must reference 12 MCP tools`);
+    assert.match(doc, /1\.1\.3/, `${docName} must reference CLI v1.1.3`);
+    assert.match(doc, /Windows .?v1\.1\.6.*Docker .?v1\.1\.6/);
+    assert.match(doc, /1\.3\.0/, `${docName} must reference Remote MCP v1.3.0`);
+    assert.match(doc, /15 annotated tools|15 tools/i, `${docName} must reference 15 MCP tools`);
     assert.match(doc, /render_invoice_pdf/, `${docName} must reference render_invoice_pdf`);
     assert.match(doc, /\/white-label/, `${docName} must link to /white-label`);
     assert.match(doc, /\/partners/, `${docName} must link to /partners`);
