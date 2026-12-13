@@ -8,7 +8,7 @@ Validate and convert **Peppol BIS 3.0/3.1**, **7 global PINT rule-packs** (`ae`,
 
 The [GitHub source](https://github.com/cannmatik/sorgera-cli) is v1.1.3. Check `npm view @sorgera/cli version` before using npm and compare with `sorgera --version`.
 
-The four self-service plans on [Pricing](https://services.sorgera.com/pricing) and [Billing](https://services.sorgera.com/dashboard/payments) are Office (€19/month), Office Pack (€29 once, valid 365 days), Developer API (€99/month) and ERP API (€249/month). Office plans are web-only. Enterprise & OEM is quoted separately. Credit top-ups are a separate workflow. Do not present legacy SKUs as current plans.
+The four self-service plans on [Pricing](https://services.sorgera.com/pricing) and [Billing](https://services.sorgera.com/dashboard/payments) are Office (€19/month), Office Pack (€29 once, valid 365 days), Developer API (€99/month) and ERP API (€249/month). Office plans are web-only. Enterprise & OEM is quoted separately. Only offer a credit top-up if the live package list contains an eligible pack. If empty, direct the user to Pricing. Do not present legacy SKUs as current plans.
 
 - **REST API:** `v3.1.2` (`https://services.sorgera.com/docs`)
 - **Agent-Native CLI (`@sorgera/cli`):** `v1.1.3`
@@ -176,7 +176,7 @@ Connect Claude Code, Gemini CLI, Cursor, Windsurf, or any MCP client directly to
 ## Plans & Unified Credits (Canonical 4-Tier Pricing)
 
 - **Free (`€0`):** Browser XML validation (up to 10 files at once), live Peppol SML/SMP lookup, interactive Sorgera Studio canvas preview, and 25 welcome starter credits.
-- **Office (`€19/mo` for 100 PDFs, or `€29` 365-day pack for 150 PDFs):** Watermark-free PDF/A-3B downloads via Web and bulk ZIP uploads plus 2 saved Studio templates. REST API, CLI, OAuth2, MCP, and `.sgtpl` export remain locked.
+- **Office (`€19/mo` for 300 web credits, or `€29` 365-day pack for 450 web credits):** Watermark-free PDF/A-3B downloads via Web and bulk ZIP uploads plus 2 saved Studio templates. REST API, CLI, OAuth2, MCP, and `.sgtpl` export remain locked.
 - **Developer API (`€99/mo`, 1,200 Unified Credits):** Full REST API `v3.1.2`, OAuth2, `@sorgera/cli` `v1.1.3`, Remote MCP `v1.3.0` (15 tools), and 10 saved Studio templates (`1 credit` validation, `3 credits` PDF/A-3B conversion, `0 credits` charged on invalid/malformed XML rejections).
 - **ERP API (`€249/mo`, 6,000 Unified Credits):** High-volume production REST API `v3.1.2`, OAuth2, `@sorgera/cli` `v1.1.3`, Remote MCP `v1.3.0` (15 tools), and 10 saved Studio templates for ERP teams.
 - **Enterprise & White-Label OEM:** Air-gapped On-Premise Windows/Distroless Docker engine (Windows `v1.1.6`, Docker `v1.1.6`), Ed25519-signed `.sgtpl` template portability, embedded White-Label Studio sessions, and multi-tenant Integrator/ASP sub-accounts. Includes a 24-hour complimentary branded PDF/A-3B and validation proof from 1 anonymized XML, followed by a 30-day Production Pilot (100% credited toward annual license).
@@ -201,12 +201,12 @@ Connect Claude Code, Gemini CLI, Cursor, Windsurf, or any MCP client directly to
 
 ## Agent billing and Poland KSeF FA(3)
 
-Use `sorgera billing balance`, `sorgera billing packages --json`, `sorgera billing topup --sku <skuKey>` and `sorgera billing claim <claimToken>`. HTTP 402 returns top-up instructions. MCP tools are `get_credit_balance`, `list_credit_packages`, `create_credit_topup` and `claim_agent_credits`. Treat both the claim and returned key as secrets. Only one-time packs are eligible.
+Check `sorgera billing balance` and `sorgera billing packages --json` first. MCP equivalents are `get_credit_balance` and `list_credit_packages`. An empty list means agent purchases are unavailable. For API access choose Developer API or ERP API at https://services.sorgera.com/pricing. Only use `sorgera billing topup --sku <skuKey>` or `create_credit_topup` for a listed one-time pack. After payment use `sorgera billing claim <claimToken>` or `claim_agent_credits` once. Keep tokens and keys private.
 Use `convert universal --template-id <id> --lang pl --qr-code-url <https-url> --ksef-number <number>` with an FA(3) file. Omit the ERP URL for no QR. No network lookup is performed.
 
 ## Moving to Universal XML to PDF
 
-The legacy Peppol, PINT, German, French and Polish PDF pages and their trial links are deprecated. They redirect to [Universal XML to PDF](https://services.sorgera.com/universal/xml-to-pdf). Upload the invoice there, choose a language and select a template. Use [Studio](https://services.sorgera.com/studio) to edit the template with fixed samples. Legal tags appear only in the design preview.
+The legacy Peppol, PINT, German, French and Polish PDF pages and their trial links remain available and will be deprecated in a future release. For new workflows, try [Universal XML to PDF](https://services.sorgera.com/universal/xml-to-pdf). Upload the invoice there, choose a language and select a template. Use [Studio](https://services.sorgera.com/studio) to edit the template with fixed samples. Legal tags appear only in the design preview.
 
 Existing REST endpoints remain available. For new integrations use `POST /api/universal/xml-to-pdf`, `sorgera convert universal` or the MCP tool `render_invoice_pdf`. For UBL output keep using [CII to UBL](https://services.sorgera.com/peppol/cii-to-ubl).
 
