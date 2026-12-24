@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-const CLI_VERSION = '1.1.3';
+const CLI_VERSION = '1.1.4';
 const DEFAULT_BASE_URL = process.env.SORGERA_API_URL || 'https://services.sorgera.com';
 const DEFAULT_ONPREM_URL = process.env.SORGERA_ONPREM_URL || 'http://127.0.0.1:8080';
 
@@ -108,16 +108,18 @@ function getHelpPayload() {
       'validate germany': 'Validate ZUGFeRD 2.5 / XRechnung 3.0 CII, UBL or Hybrid PDF (--file)',
       'validate france': 'Validate France Factur-X 1.09.2 / FNFE CTC V1.4.0.04 (--file)',
       'validate e-reporting': 'Validate France DGFiP Flux 10 E-Reporting & CDAR XML (--file)',
+      'validate spain': 'Validate Spain Facturae 3.2.2, Veri*Factu SIF XML, or SPFE EN 16931 UBL/CII (--file)',
       'billing balance': 'Read credit balance',
       'billing packages': 'List one-time credit packs [--json]',
       'billing topup': 'Create checkout --sku <skuKey> [--json]',
       'billing claim': 'Reveal a paid guest key once <claimToken>',
       'validate ksef': 'Validate Poland KSeF FA(3) XML (--file)',
-      'convert universal': 'Render Universal XML-to-PDF / Sorgera Studio PDF/A-3B across Peppol, 7 PINT, Factur-X & ZUGFeRD (--file, --template-id|--template-slug|--use-default-template, --standard, --lang, --no-embed-xml, --preview, --out)',
-      'convert peppol': 'Convert Peppol BIS / PINT UBL XML to 13-lang vector PDF (--file, --lang, --layout, --no-qr, --accent-color, --out)',
-      'convert zugferd': 'Convert UBL XML to ZUGFeRD 2.5 Hybrid PDF/A-3B, PDF or CII XML (--file, --lang, --profile, --output-mode hybrid_pdf|pdf|xml, --layout, --no-qr, --out)',
-      'convert france': 'Convert UBL/CII XML to France Factur-X 1.09 PDF/A-3B, PDF or XML (--file, --lang, --profile, --output-mode facturx_pdf|pdf|xml, --no-qr, --out)',
-      'convert ksef': 'Render KSeF FA(3) via Studio with --template-id, --qr-code-url or --ksef-number. With no Studio options use PDF v2 (--file, --lang pl|en, --out)',
+      'convert universal': 'Render Universal XML-to-PDF / Sorgera Studio PDF/A-3B across Peppol, 7 PINT, Factur-X, ZUGFeRD, KSeF & Spain Facturae (--file, --template-id|--template-slug|--use-default-template, --standard, --lang, --verifactu-qr-url, --verifactu-mode, --no-embed-xml, --preview, --out)',
+      'convert peppol': 'Convert Peppol BIS / PINT UBL XML to 13-lang PDF/A-3B via /api/universal/xml-to-pdf-base64 (--file, --lang, --template-id, --no-embed-xml, --out)',
+      'convert zugferd': 'Convert UBL/CII XML to ZUGFeRD 2.6 Hybrid PDF/A-3B via /api/universal/xml-to-pdf-base64 (--file, --lang, --profile, --template-id, --no-embed-xml, --out)',
+      'convert france': 'Convert UBL/CII XML to France Factur-X 1.10 Hybrid PDF/A-3B via /api/universal/xml-to-pdf-base64 (--file, --lang, --profile, --template-id, --no-embed-xml, --out)',
+      'convert ksef': 'Render Poland KSeF FA(3) PDF via /api/universal/xml-to-pdf-base64 (--file, --lang pl|en, --template-id, --qr-code-url, --ksef-number, --out)',
+      'convert spain': 'Render Spain Facturae 3.2.2 PDF via Studio with optional Veri*Factu QR (--file, --lang es|en, --verifactu-qr-url, --verifactu-mode, --out)',
       'convert cii-to-ubl': 'Convert UN/CEFACT CII XML or Hybrid PDF to Peppol/XRechnung UBL 2.1 (--file, --profile peppol|xrechnung, --out)',
       'studio render': 'Alias for convert universal using Sorgera Studio templates',
       'studio parse': 'Parse UBL 2.1 or CII D22B XML into normalized Studio JSON view (--file, --lang)',
@@ -153,7 +155,9 @@ function getHelpPayload() {
       '--base-url <url>             Cloud API base URL (default: https://services.sorgera.com)',
       '--onprem-url <url>           On-Premise engine URL (default: http://127.0.0.1:8080 or SORGERA_ONPREM_URL)',
       '--profile <name>             Jurisdiction/profile (ae, aunz, sg, jp, my, om, eu, EN16931, peppol, xrechnung)',
-      '--standard <name>            Studio template standard variant (PEPPOL, PINT, FRANCE, GERMANY, KSEF)',
+      '--standard <name>            Studio template standard variant (PEPPOL, PINT, FRANCE, GERMANY, KSEF, SPAIN, FACTURAE)',
+      '--verifactu-qr-url <url>     Spain AEAT Veri*Factu / No-Veri*Factu QR verification URL',
+      '--verifactu-mode <mode>      Spain QR label mode (verifactu|no-verifactu|true|false)',
       '--version <ver>              Standard ruleset version (e.g. 2026-05, 2026-11)',
       '--lang <code>                PDF language (en, de, fr, ar, ar-en, no, it, pl, nl, es, sv, da, tr)',
       '--template-id <id>           Sorgera Studio saved or On-Premise template ID',
@@ -260,8 +264,10 @@ async function runValidate(subcmd, flags, baseUrl) {
     endpoint = '/api/france/e-reporting/validator-base64';
   } else if (target === 'ksef') {
     endpoint = '/api/ksef/validator-base64';
+  } else if (target === 'spain' || target === 'facturae' || target === 'verifactu') {
+    endpoint = '/api/spain/validate-base64';
   } else if (target !== 'peppol') {
-    throw new Error(`Unknown validate target '${target}'. Expected: peppol, pint, germany, france, e-reporting, ksef`);
+    throw new Error(`Unknown validate target '${target}'. Expected: peppol, pint, germany, france, e-reporting, ksef, spain`);
   }
 
   const res = await fetch(`${baseUrl}${endpoint}`, {
@@ -300,8 +306,15 @@ async function runConvertUniversal(flags, baseUrl) {
     lang: flags.lang && flags.lang !== true ? String(flags.lang) : 'en',
   };
   if (flags.standard && flags.standard !== true) body.standard = String(flags.standard);
+  if (flags.profile && flags.profile !== true) body.profile = String(flags.profile);
   body.qrCodeUrl = flags['qr-code-url'] || flags['qr-url'];
   body.ksefNumber = flags['ksef-number'] || flags['ksef-uuid'];
+  if (flags['verifactu-qr-url'] && flags['verifactu-qr-url'] !== true) {
+    body.verifactuQrUrl = String(flags['verifactu-qr-url']);
+  }
+  if (flags['verifactu-mode'] && flags['verifactu-mode'] !== true) {
+    body.verifactuMode = String(flags['verifactu-mode']);
+  }
   if (flags['template-id'] && flags['template-id'] !== true) body.templateId = String(flags['template-id']);
   if (flags['template-slug'] && flags['template-slug'] !== true) body.templateSlug = String(flags['template-slug']);
   if (flags['use-default-template']) body.useDefaultTemplate = true;
@@ -376,69 +389,38 @@ async function runConvert(subcmd, flags, baseUrl) {
   if (target === 'universal' || target === 'studio' || target === 'v3') {
     return runConvertUniversal(flags, baseUrl);
   }
+  if (target === 'peppol') {
+    return runConvertUniversal({ ...flags, standard: 'PEPPOL', lang: flags.lang || 'en' }, baseUrl);
+  }
+  if (target === 'zugferd' || target === 'germany') {
+    return runConvertUniversal({ ...flags, standard: 'GERMANY', lang: flags.lang || 'de' }, baseUrl);
+  }
+  if (target === 'france' || target === 'facturx') {
+    return runConvertUniversal({ ...flags, standard: 'FRANCE', lang: flags.lang || 'fr' }, baseUrl);
+  }
+  if (target === 'ksef') {
+    return runConvertUniversal({ ...flags, standard: 'KSEF', lang: flags.lang || 'pl' }, baseUrl);
+  }
+  if (target === 'spain' || target === 'facturae') {
+    return runConvertUniversal({ ...flags, standard: target, lang: flags.lang || 'es' }, baseUrl);
+  }
+  if (target !== 'cii-to-ubl') {
+    throw new Error(`Unknown convert target '${target}'. Expected: universal, peppol, zugferd, france, ksef, spain, facturae, cii-to-ubl`);
+  }
   if (!flags.file) {
     throw new Error('Missing --file <path> for convert command');
   }
   const file = readInputFile(flags.file);
-  const headers = {
-    ...getAuthHeaders(flags['api-key']),
-    'Content-Type': 'application/json',
-  };
-
-  let endpoint = '/api/peppol/v2/xml-to-pdf-base64';
-  let useMultipart = false;
-  let defaultLang = 'en';
-  if (target === 'zugferd' || target === 'germany') {
-    endpoint = '/api/germany/ubl-to-zugferd-base64';
-  } else if (target === 'france' || target === 'facturx') {
-    endpoint = '/api/france/xml-to-pdf-base64';
-    defaultLang = 'fr';
-  } else if (target === 'ksef') {
-    if (flags['template-id'] || flags['template-slug'] || flags['use-default-template'] || flags['qr-code-url'] || flags['ksef-number']) {
-      return runConvertUniversal({ ...flags, standard: 'KSEF', lang: flags.lang || 'pl' }, baseUrl);
-    }
-    endpoint = '/api/ksef/xml-to-pdf-v2-base64';
-    defaultLang = 'pl';
-  } else if (target === 'cii-to-ubl') {
-    endpoint = '/api/peppol/cii-to-ubl';
-    useMultipart = true;
-  } else if (target !== 'peppol') {
-    throw new Error(`Unknown convert target '${target}'. Expected: universal, peppol, zugferd, france, ksef, cii-to-ubl`);
-  }
-
-  let res;
-  if (useMultipart) {
-    const fd = new FormData();
-    fd.append('xml', new Blob([file.buffer], { type: 'application/octet-stream' }), file.fileName);
-    if (flags.profile && flags.profile !== true) fd.append('profile', String(flags.profile));
-    const authOnly = getAuthHeaders(flags['api-key']);
-    res = await fetch(`${baseUrl}${endpoint}`, {
-      method: 'POST',
-      headers: authOnly,
-      body: fd,
-    });
-  } else {
-    const body = {
-      xmlBase64: file.base64,
-      filename: file.fileName,
-      lang: flags.lang && flags.lang !== true ? String(flags.lang) : defaultLang,
-    };
-    if (flags.profile && flags.profile !== true) body.profile = String(flags.profile);
-    if (flags['output-mode'] && flags['output-mode'] !== true) body.outputMode = String(flags['output-mode']);
-    if (flags.layout && flags.layout !== true) body.layout = String(flags.layout);
-    if (flags['no-qr']) body.includeQr = false;
-    if (flags['accent-color'] && flags['accent-color'] !== true) body.accentColor = String(flags['accent-color']);
-    if (target === 'ksef') {
-      if (flags['qr-url'] && flags['qr-url'] !== true) body.qrUrl = String(flags['qr-url']);
-      if (flags['offline-qr-url'] && flags['offline-qr-url'] !== true) body.offlineQrUrl = String(flags['offline-qr-url']);
-      if (flags['ksef-uuid'] && flags['ksef-uuid'] !== true) body.ksefUuid = String(flags['ksef-uuid']);
-    }
-    res = await fetch(`${baseUrl}${endpoint}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-    });
-  }
+  const endpoint = '/api/peppol/cii-to-ubl';
+  const fd = new FormData();
+  fd.append('xml', new Blob([file.buffer], { type: 'application/octet-stream' }), file.fileName);
+  if (flags.profile && flags.profile !== true) fd.append('profile', String(flags.profile));
+  const authOnly = getAuthHeaders(flags['api-key']);
+  const res = await fetch(`${baseUrl}${endpoint}`, {
+    method: 'POST',
+    headers: authOnly,
+    body: fd,
+  });
 
   const contentType = res.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
